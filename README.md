@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Placement Portal Application
 
 A role-based web application built using Flask, SQLite, and Bootstrap 
@@ -8,3 +9,6 @@ Tech Stack:
 - SQLite
 - SQLAlchemy
 - Bootstrap
+=======
+# Placement-portal-application
+>>>>>>> a636b2528f1e286f9757f4414f131e2c338e76d7
