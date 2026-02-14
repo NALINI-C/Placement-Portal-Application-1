@@ -1,0 +1,11 @@
+<h2>Pending Company Approvals</h2>
+
+{% for company in companies %}
+    {{ company.company_name }}
+    <a href="/admin/approve/{{ company.id }}">Approve</a>
+    <br><br>
+{% else %}
+    <p>No pending companies</p>
+{% endfor %}
+
+<a href="/admin/dashboard">Back to Dashboard</a>
