@@ -1,0 +1,20 @@
+<h2>Manage Students</h2>
+
+<form method="POST">
+    <input type="text" name="search" placeholder="Search by Name / ID / Email">
+    <button type="submit">Search</button>
+</form>
+
+{% for student in students %}
+    <p>
+        {{ student.full_name }} |
+        {{ student.user.username }} |
+        Active: {{ student.user.is_active }}
+
+        <a href="/admin/toggle_user/{{ student.user.id }}">
+            Toggle Active
+        </a>
+    </p>
+{% endfor %}
+
+<a href="/admin/dashboard">Back</a>

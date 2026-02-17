@@ -53,11 +53,12 @@ class Application(db.Model):
     job = db.relationship("JobPosition", backref="applications")
     
 class Placement(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    student_id = db.Column(db.Integer, db.ForeignKey("student.id"))
-    job_id = db.Column(db.Integer, db.ForeignKey("job_position.id"))
+    id = db.Column(db.Integer, primary_key=True, nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"),nullable=False)
+    job_id = db.Column(db.Integer, db.ForeignKey("job_position.id"), nullable=False)
     placed_on = db.Column(db.DateTime, default=datetime.utcnow)
     package = db.Column(db.String(100))
 
     student = db.relationship("Student", backref="placements")
     job = db.relationship("JobPosition", backref="placements")
+    

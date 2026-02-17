@@ -1,0 +1,16 @@
+<h2>My Posted Jobs</h2>
+
+{% if jobs %}
+    {% for job in jobs %}
+        <p>
+            <strong>{{ job.title }}</strong><br>
+            Deadline: {{ job.deadline }}<br>
+            Status: {{ job.status }}
+        </p>
+        <hr>
+    {% endfor %}
+{% else %}
+    <p>No jobs posted yet.</p>
+{% endif %}
+
+<a href="/company/dashboard">Back to Dashboard</a>

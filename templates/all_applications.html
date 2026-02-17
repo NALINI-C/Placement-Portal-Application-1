@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Applications</title>
+</head>
+<body>
+
+<h2>Upcoming Applications</h2>
+
+<table border="1">
+    <tr>
+        <th>Student</th>
+        <th>Company</th>
+        <th>Job</th>
+        <th>Deadline</th>
+        <th>Status</th>
+        <th>Action</th>
+    </tr>
+
+    {% for app in upcoming_applications %}
+    <tr>
+        <td>{{ app.student.name }}</td>
+        <td>{{ app.job.company.company_name }}</td>
+        <td>{{ app.job.title }}</td>
+        <td>{{ app.job.deadline }}</td>
+        <td>{{ app.status }}</td>
+        <td>
+            <a href="/admin/update_application/{{ app.id }}/Selected">Select</a>
+            <a href="/admin/update_application/{{ app.id }}/Rejected">Reject</a>
+        </td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="6">No upcoming applications</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<hr>
+
+<h2>Past Applications</h2>
+
+<table border="1">
+    <tr>
+        <th>Student</th>
+        <th>Company</th>
+        <th>Job</th>
+        <th>Deadline</th>
+        <th>Status</th>
+    </tr>
+
+    {% for app in past_applications %}
+    <tr>
+        <td>{{ app.student.name }}</td>
+        <td>{{ app.job.company.company_name }}</td>
+        <td>{{ app.job.title }}</td>
+        <td>{{ app.job.deadline }}</td>
+        <td>{{ app.status }}</td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="5">No past applications</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<hr>
+
+<a href="/admin/dashboard">Back to Dashboard</a>
+
+</body>
+</html>

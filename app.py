@@ -1,6 +1,8 @@
 from flask import Flask, render_template, request, redirect, session
 from extensions import db
 from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import date
+from datetime import datetime
 
 app = Flask(__name__)
 
@@ -22,6 +24,7 @@ def register_student():
         full_name = request.form.get("full_name")
         username = request.form.get("username")
         password = request.form.get("password")
+        email = request.form.get("email")
 
         existing_user = User.query.filter_by(username=username).first()
         if existing_user:
@@ -41,7 +44,8 @@ def register_student():
 
         new_student = Student(
             user_id=new_user.id,
-            full_name=full_name
+            full_name=full_name,
+            email=email
         )
 
         db.session.add(new_student)
@@ -61,6 +65,7 @@ def register_company():
         username = request.form.get("username")
         password = request.form.get("password")
         company_name = request.form.get("company_name")
+        industry = request.form.get("industry")
 
         existing_user = User.query.filter_by(username=username).first()
         if existing_user:
@@ -72,7 +77,7 @@ def register_company():
             username=username,
             password=hashed_password,
             role="company",
-            is_active=False  # company needs approval
+            is_active=False
         )
 
         db.session.add(new_user)
@@ -80,7 +85,8 @@ def register_company():
 
         new_company = Company(
             user_id=new_user.id,
-            company_name=company_name
+            company_name=company_name,
+            industry=industry
         )
 
         db.session.add(new_company)
@@ -103,7 +109,8 @@ def login():
         user = User.query.filter_by(username=username).first()
 
         if user and check_password_hash(user.password, password):
-
+            if not user.is_active:
+                return "Your account has been deactivated."
             # Check company approval
             if user.role == "company":
                 company = Company.query.filter_by(user_id=user.id).first()
@@ -132,7 +139,66 @@ def login():
 def admin_dashboard():
     if session.get("role") != "admin":
         return "Access Denied"
-    return render_template("admin_dashboard.html")
+
+    total_students = Student.query.count()
+    total_companies = Company.query.count()
+    total_jobs = JobPosition.query.count()
+    total_applications = Application.query.count()
+
+    return render_template("admin_dashboard.html",
+                           total_students=total_students,
+                           total_companies=total_companies,
+                           total_jobs=total_jobs,
+                           total_applications=total_applications)
+
+@app.route("/admin/all_applications")
+def all_applications():
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    today = date.today()
+
+    upcoming_applications = Application.query.join(JobPosition)\
+        .filter(JobPosition.deadline >= today).all()
+
+    past_applications = Application.query.join(JobPosition)\
+        .filter(JobPosition.deadline < today).all()
+
+    return render_template("all_applications.html",
+                           upcoming_applications=upcoming_applications,
+                           past_applications=past_applications)
+    
+@app.route("/admin/update_application/<int:app_id>/<string:new_status>")
+def update_application(app_id, new_status):
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    application = Application.query.get(app_id)
+
+    if application and new_status in ["Selected", "Rejected"]:
+        application.status = new_status
+        db.session.commit()
+
+    return redirect("/admin/all_applications")
+
+@app.route("/admin/all_jobs")
+def all_jobs():
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    today = date.today()
+
+    upcoming_jobs = JobPosition.query.filter(
+        JobPosition.deadline >= today
+    ).all()
+
+    past_jobs = JobPosition.query.filter(
+        JobPosition.deadline < today
+    ).all()
+    
+    jobs = JobPosition.query.all()
+    return render_template("all_jobs.html", jobs=jobs, upcoming_jobs=upcoming_jobs,
+                           past_jobs=past_jobs)
 
 
 @app.route("/student/dashboard")
@@ -159,6 +225,14 @@ def company_dashboard():
 
     return render_template("company_dashboard.html", company=company)
 
+@app.route("/admin/manage_jobs")
+def manage_jobs():
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    jobs = JobPosition.query.filter_by(status="Pending").all()
+    return render_template("manage_jobs.html", jobs=jobs)
+
 
 # -------------------------
 # ADMIN APPROVAL
@@ -171,18 +245,42 @@ def view_companies():
     companies = Company.query.filter_by(approval_status="Pending").all()
     return render_template("approve.html", companies=companies)
 
+@app.route("/admin/approve_job/<int:id>")
+def approve_job(id):
+    if session.get("role") != "admin":
+        return "Access Denied"
 
-@app.route("/admin/approve/<int:id>")
+    job = JobPosition.query.get_or_404(id)
+    job.status = "Approved"
+    db.session.commit()
+
+    return redirect("/admin/manage_jobs")
+
+@app.route("/admin/reject_job/<int:id>")
+def reject_job(id):
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    job = JobPosition.query.get_or_404(id)
+    job.status = "Rejected"
+    db.session.commit()
+
+    return redirect("/admin/manage_jobs")
+
+
+@app.route("/admin/approve_company/<int:id>")
 def approve_company(id):
     if session.get("role") != "admin":
         return "Access Denied"
 
-    # 🔴 Safer Query
     company = Company.query.get_or_404(id)
+
     company.approval_status = "Approved"
+    company.user.is_active = True
+
     db.session.commit()
 
-    return redirect("/admin/companies")
+    return redirect("/admin/all_companies")
 
 @app.route("/logout")
 def logout():
@@ -193,6 +291,171 @@ def logout():
 @app.route("/")
 def home():
     return render_template("home.html")
+
+@app.route("/admin/reject_company/<int:id>")
+def reject_company(id):
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    company = Company.query.get_or_404(id)
+    company.approval_status = "Rejected"
+    db.session.commit()
+
+    return redirect("/admin/companies")
+
+@app.route("/company/create_job", methods=["GET", "POST"])
+def create_job():
+    if session.get("role") != "company":
+        return "Access Denied"
+
+    if request.method == "POST":
+        title = request.form.get("title")
+        description = request.form.get("description")
+        deadline_str = request.form["deadline"]
+        deadline = datetime.strptime(deadline_str, "%Y-%m-%d").date()
+        company = Company.query.filter_by(user_id=session.get("user_id")).first()
+
+        new_job = JobPosition(
+            title=title,
+            description=description,
+            deadline=deadline,
+            company_id=company.id,
+            status="Pending"
+        )
+
+        db.session.add(new_job)
+        db.session.commit()
+
+        return redirect("/company/dashboard")
+
+    return render_template("create_job.html")
+
+@app.route("/admin/update_job_status/<int:job_id>/<string:new_status>")
+def update_job_status(job_id, new_status):
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    job = JobPosition.query.get(job_id)
+
+    if job and new_status in ["Approved", "Rejected", "Pending"]:
+        job.status = new_status
+        db.session.commit()
+
+    return redirect("/admin/all_jobs")
+
+@app.route("/company/my_jobs")
+def my_jobs():
+    if session.get("role") != "company":
+        return "Access Denied"
+
+    user_id = session.get("user_id")
+    company = Company.query.filter_by(user_id=user_id).first()
+
+    jobs = JobPosition.query.filter_by(company_id=company.id).all()
+
+    return render_template("my_jobs.html", jobs=jobs)
+
+
+@app.route("/student/jobs")
+def student_jobs():
+    if session.get("role") != "student":
+        return "Access Denied"
+
+    jobs = JobPosition.query.filter_by(status="Approved").all()
+    return render_template("student_jobs.html", jobs=jobs)
+
+@app.route("/student/apply/<int:id>")
+def apply_job(id):
+    if session.get("role") != "student":
+        return "Access Denied"
+
+    user_id = session.get("user_id")
+    student = Student.query.filter_by(user_id=user_id).first()
+
+    # Prevent duplicate application
+    existing_application = Application.query.filter_by(
+        student_id=student.id,
+        job_id=id
+    ).first()
+
+    if existing_application:
+        return "You already applied for this job."
+
+    new_application = Application(
+        student_id=student.id,
+        job_id=id
+    )
+
+    db.session.add(new_application)
+    db.session.commit()
+
+    return redirect("/student/jobs")
+
+
+@app.route("/admin/applications")
+def view_applications():
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    today = date.today()
+
+    upcoming = Application.query.join(JobPosition).filter(
+        JobPosition.deadline >= today
+    ).all()
+
+    past = Application.query.join(JobPosition).filter(
+        JobPosition.deadline < today
+    ).all()
+
+    return render_template("manage_applications.html",
+                           upcoming=upcoming,
+                           past=past)
+
+@app.route("/admin/students", methods=["GET", "POST"])
+def manage_students():
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    search = request.form.get("search")
+
+    if search:
+        students = Student.query.filter(
+            (Student.full_name.ilike(f"%{search}%")) |
+            (Student.email.ilike(f"%{search}%")) |
+            (Student.id == search)
+        ).all()
+    else:
+        students = Student.query.all()
+
+    return render_template("manage_students.html", students=students)
+
+@app.route("/admin/all_companies", methods=["GET", "POST"])
+def all_companies():
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    search = request.form.get("search")
+
+    if search:
+        companies = Company.query.filter(
+            (Company.company_name.ilike(f"%{search}%")) |
+            (Company.industry.ilike(f"%{search}%"))
+        ).all()
+    else:
+        companies = Company.query.all()
+
+    return render_template("all_companies.html", companies=companies)
+
+@app.route("/admin/toggle_user/<int:id>")
+def toggle_user(id):
+    if session.get("role") != "admin":
+        return "Access Denied"
+
+    user = User.query.get_or_404(id)
+    user.is_active = not user.is_active
+    db.session.commit()
+
+    return redirect(request.referrer)
 
 
 # -------------------------

@@ -1,6 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+</head>
+<body>
+
 <h2>Admin Dashboard</h2>
 
-<a href="/admin/companies">View Pending Companies</a>
-<br><br>
+<hr>
+
+<h3>Statistics Overview</h3>
+
+<p><strong>Total Students:</strong> {{ total_students }}</p>
+<p><strong>Total Companies:</strong> {{ total_companies }}</p>
+<p><strong>Total Jobs:</strong> {{ total_jobs }}</p>
+<p><strong>Total Applications:</strong> {{ total_applications }}</p>
+
+<hr>
+
+<h3>Management Panel</h3>
+
+<a href="/admin/all_companies">Manage Companies</a><br><br>
+<a href="/admin/students">Manage Students</a><br><br>
+<a href="/admin/all_jobs">Manage Jobs</a><br><br>
+<a href="/admin/all_applications">Manage Applications</a><br><br>
+
+<hr>
 
 <a href="/logout">Logout</a>
+
+</body>
+</html>

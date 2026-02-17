@@ -1,0 +1,25 @@
+<h2>All Job Postings</h2>
+
+<table border="1">
+    <tr>
+        <th>Title</th>
+        <th>Company</th>
+        <th>Deadline</th>
+        <th>Status</th>
+        <th>Actions</th>
+    </tr>
+
+    {% for job in jobs %}
+    <tr>
+        <td>{{ job.title }}</td>
+        <td>{{ job.company.company_name }}</td>
+        <td>{{ job.deadline }}</td>
+        <td>{{ job.status }}</td>
+        <td>
+            <a href="/admin/update_job_status/{{ job.id }}/Approved">Approve</a>
+            <a href="/admin/update_job_status/{{ job.id }}/Rejected">Reject</a>
+        </td>
+    </tr>
+    {% endfor %}
+
+</table>

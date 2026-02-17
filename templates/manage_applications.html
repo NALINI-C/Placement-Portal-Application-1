@@ -1,0 +1,25 @@
+<h2>Upcoming Applications</h2>
+
+{% for app in upcoming %}
+    <p>
+        {{ app.student.full_name }} →
+        {{ app.job.title }} →
+        {{ app.job.company.company_name }}
+    </p>
+{% else %}
+    <p>No upcoming applications</p>
+{% endfor %}
+
+<hr>
+
+<h2>Past Applications</h2>
+
+{% for app in past %}
+    <p>
+        {{ app.student.full_name }} →
+        {{ app.job.title }} →
+        {{ app.job.company.company_name }}
+    </p>
+{% else %}
+    <p>No past applications</p>
+{% endfor %}
