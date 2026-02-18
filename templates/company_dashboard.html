@@ -1,14 +1,10 @@
-<h2>Company Dashboard</h2>
+<h2>{{ company.company_name }} Dashboard</h2>
 
-Welcome Company {{ company.company_name }}
+<p>Total Jobs Posted: {{ total_jobs }}</p>
+<p>Total Applications Received: {{ total_applications }}</p>
 
-<br><br>
+<hr>
 
-<h2>Company Dashboard</h2>
-
-<a href="/company/create_job">Post New Job</a>
-<br><br>
-
-<a href="/company/my_jobs">View My Jobs</a>
-
+<a href="/company/create_job">Post New Job</a><br><br>
+<a href="/company/my_jobs">Manage My Jobs</a><br><br>
 <a href="/logout">Logout</a>

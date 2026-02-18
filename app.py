@@ -220,10 +220,64 @@ def company_dashboard():
         return "Access Denied"
 
     user_id = session.get("user_id")
-
     company = Company.query.filter_by(user_id=user_id).first()
 
-    return render_template("company_dashboard.html", company=company)
+    jobs = JobPosition.query.filter_by(company_id=company.id).all()
+
+    total_jobs = len(jobs)
+    total_applications = Application.query.join(JobPosition).filter(
+        JobPosition.company_id == company.id
+    ).count()
+
+    return render_template("company_dashboard.html",
+                           company=company,
+                           jobs=jobs,
+                           total_jobs=total_jobs,
+                           total_applications=total_applications)
+
+
+@app.route("/company/update_job/<int:job_id>/<string:new_status>")
+def company_update_job(job_id, new_status):
+    if session.get("role") != "company":
+        return "Access Denied"
+
+    job = JobPosition.query.get(job_id)
+
+    if job and new_status in ["Approved", "Closed"]:
+        job.status = new_status
+        db.session.commit()
+
+    return redirect("/company/my_jobs")
+
+
+
+@app.route("/company/job_applications/<int:job_id>")
+def company_job_applications(job_id):
+    if session.get("role") != "company":
+        return "Access Denied"
+
+    job = JobPosition.query.get_or_404(job_id)
+
+    applications = Application.query.filter_by(job_id=job.id).all()
+
+    return render_template("manage_applications.html",
+                           job=job,
+                           applications=applications)
+    
+    
+@app.route("/company/update_application/<int:app_id>/<string:new_status>")
+def company_update_application(app_id, new_status):
+    if session.get("role") != "company":
+        return "Access Denied"
+
+    application = Application.query.get(app_id)
+
+    if application and new_status in ["Shortlisted", "Selected", "Rejected"]:
+        application.status = new_status
+        db.session.commit()
+
+    return redirect(request.referrer)
+    
 
 @app.route("/admin/manage_jobs")
 def manage_jobs():
@@ -311,13 +365,21 @@ def create_job():
     if request.method == "POST":
         title = request.form.get("title")
         description = request.form.get("description")
+        skills_required = request.form.get("skills_required")
+        salary_range = request.form.get("salary_range")
+
         deadline_str = request.form["deadline"]
         deadline = datetime.strptime(deadline_str, "%Y-%m-%d").date()
-        company = Company.query.filter_by(user_id=session.get("user_id")).first()
+
+        company = Company.query.filter_by(
+            user_id=session.get("user_id")
+        ).first()
 
         new_job = JobPosition(
             title=title,
             description=description,
+            skills_required=skills_required,
+            salary_range=salary_range,
             deadline=deadline,
             company_id=company.id,
             status="Pending"
@@ -326,7 +388,7 @@ def create_job():
         db.session.add(new_job)
         db.session.commit()
 
-        return redirect("/company/dashboard")
+        return redirect("/company/my_jobs")
 
     return render_template("create_job.html")
 

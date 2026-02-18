@@ -1,25 +1,35 @@
-<h2>Upcoming Applications</h2>
+<h2>Applications for {{ job.title }}</h2>
 
-{% for app in upcoming %}
-    <p>
-        {{ app.student.full_name }} →
-        {{ app.job.title }} →
-        {{ app.job.company.company_name }}
-    </p>
-{% else %}
-    <p>No upcoming applications</p>
+<table border="1">
+<tr>
+    <th>Student</th>
+    <th>Email</th>
+    <th>Skills</th>
+    <th>Status</th>
+    <th>Resume</th>
+    <th>Action</th>
+</tr>
+
+{% for app in applications %}
+<tr>
+    <td>{{ app.student.full_name }}</td>
+    <td>{{ app.student.email }}</td>
+    <td>{{ app.student.skills }}</td>
+    <td>{{ app.status }}</td>
+
+    <td>
+        {% if app.student.resume %}
+        <a href="{{ url_for('static', filename='resumes/' + app.student.resume) }}">
+            View Resume
+        </a>
+        {% endif %}
+    </td>
+
+    <td>
+        <a href="/company/update_application/{{ app.id }}/Shortlisted">Shortlist</a>
+        <a href="/company/update_application/{{ app.id }}/Selected">Select</a>
+        <a href="/company/update_application/{{ app.id }}/Rejected">Reject</a>
+    </td>
+</tr>
 {% endfor %}
-
-<hr>
-
-<h2>Past Applications</h2>
-
-{% for app in past %}
-    <p>
-        {{ app.student.full_name }} →
-        {{ app.job.title }} →
-        {{ app.job.company.company_name }}
-    </p>
-{% else %}
-    <p>No past applications</p>
-{% endfor %}
+</table>
