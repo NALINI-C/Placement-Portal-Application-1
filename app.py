@@ -5,6 +5,10 @@ from datetime import date
 from datetime import datetime
 import os
 app = Flask(__name__)
+app.config["UPLOAD_FOLDER"] = os.path.join("static", "resumes")
+# Create folder if missing
+if not os.path.exists(app.config["UPLOAD_FOLDER"]):
+    os.makedirs(app.config["UPLOAD_FOLDER"])
 app.config["UPLOAD_FOLDER"] = "static/resumes"
 
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///placement.db"
