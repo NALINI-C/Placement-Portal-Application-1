@@ -1,0 +1,14 @@
+<h2>Update Profile</h2>
+
+<form method="POST" enctype="multipart/form-data">
+    Education:<br>
+    <input type="text" name="education" value="{{ student.education }}"><br>
+
+    Skills:<br>
+    <textarea name="skills">{{ student.skills }}</textarea><br>
+
+    Upload Resume:<br>
+    <input type="file" name="resume"><br><br>
+
+    <button type="submit">Update</button>
+</form>

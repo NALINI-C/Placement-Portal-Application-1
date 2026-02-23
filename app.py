@@ -3,12 +3,14 @@ from extensions import db
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import date
 from datetime import datetime
-
+import os
 app = Flask(__name__)
+app.config["UPLOAD_FOLDER"] = "static/resumes"
 
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///placement.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SECRET_KEY"] = "supersecretkey"
+
 
 db.init_app(app)
 
@@ -25,6 +27,7 @@ def register_student():
         username = request.form.get("username")
         password = request.form.get("password")
         email = request.form.get("email")
+        resume_file = request.files.get("resume")
 
         existing_user = User.query.filter_by(username=username).first()
         if existing_user:
@@ -38,14 +41,21 @@ def register_student():
             role="student",
             is_active=True
         )
-
         db.session.add(new_user)
         db.session.commit()
+
+        resume_path = None
+        if resume_file and resume_file.filename:
+            filename = resume_file.filename
+            save_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+            resume_file.save(save_path)
+            resume_path = save_path
 
         new_student = Student(
             user_id=new_user.id,
             full_name=full_name,
-            email=email
+            email=email,
+            resume=resume_path
         )
 
         db.session.add(new_student)
@@ -175,7 +185,7 @@ def update_application(app_id, new_status):
 
     application = Application.query.get(app_id)
 
-    if application and new_status in ["Selected", "Rejected"]:
+    if application and new_status in ["Shortlisted","Selected", "Rejected"]:
         application.status = new_status
         db.session.commit()
 
@@ -201,16 +211,28 @@ def all_jobs():
                            past_jobs=past_jobs)
 
 
-@app.route("/student/dashboard")
-def student_dashboard():
+@app.route("/student/profile", methods=["GET", "POST"])
+def update_profile():
     if session.get("role") != "student":
         return "Access Denied"
 
-    user_id = session.get("user_id")
+    student = Student.query.filter_by(user_id=session["user_id"]).first()
 
-    user = User.query.get(user_id)
+    if request.method == "POST":
+        student.education = request.form.get("education")
+        student.skills = request.form.get("skills")
 
-    return render_template("student_dashboard.html", user=user)
+        resume_file = request.files.get("resume")
+        if resume_file and resume_file.filename:
+            filename = resume_file.filename
+            save_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+            resume_file.save(save_path)
+            student.resume = save_path
+
+        db.session.commit()
+        return redirect("/student/dashboard")
+
+    return render_template("update_profile.html", student=student)
 
 
 
@@ -417,14 +439,61 @@ def my_jobs():
 
     return render_template("my_jobs.html", jobs=jobs)
 
+@app.route("/student/dashboard")
+def student_dashboard():
+    if session.get("role") != "student":
+        return "Access Denied"
 
-@app.route("/student/jobs")
+    student = Student.query.filter_by(user_id=session["user_id"]).first()
+
+    # All applications of this student
+    applications = Application.query.filter_by(student_id=student.id).all()
+
+    # Notifications = status changed from default "Applied"
+    notifications = [
+        app for app in applications
+        if app.status != "Applied"
+    ]
+
+    return render_template(
+        "student_dashboard.html",
+        student=student,
+        notifications=notifications,
+        applications=applications
+    )
+
+
+@app.route("/student/jobs", methods=["GET", "POST"])
 def student_jobs():
     if session.get("role") != "student":
         return "Access Denied"
 
-    jobs = JobPosition.query.filter_by(status="Approved").all()
+    search = request.form.get("search")
+
+    if search:
+        jobs = JobPosition.query.join(Company).filter(
+            JobPosition.status == "Approved",
+            (
+                JobPosition.title.ilike(f"%{search}%") |
+                JobPosition.skills_required.ilike(f"%{search}%") |
+                Company.company_name.ilike(f"%{search}%")
+            )
+        ).all()
+    else:
+        jobs = JobPosition.query.filter_by(status="Approved").all()
+
     return render_template("student_jobs.html", jobs=jobs)
+
+@app.route("/student/applications")
+def my_applications():
+    if session.get("role") != "student":
+        return "Access Denied"
+
+    student = Student.query.filter_by(user_id=session["user_id"]).first()
+    applications = Application.query.filter_by(student_id=student.id).all()
+
+    return render_template("my_applications.html", applications=applications)
+
 
 @app.route("/student/apply/<int:id>")
 def apply_job(id):
