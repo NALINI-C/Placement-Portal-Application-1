@@ -189,7 +189,7 @@ def update_application(app_id, new_status):
 
     application = Application.query.get(app_id)
 
-    if application and new_status in ["Shortlisted","Selected", "Rejected"]:
+    if application and new_status in ["Shortlisted","Interview","Selected","Rejected","Placed"]:
         application.status = new_status
         db.session.commit()
 
@@ -298,7 +298,7 @@ def company_update_application(app_id, new_status):
 
     application = Application.query.get(app_id)
 
-    if application and new_status in ["Shortlisted", "Selected", "Rejected"]:
+    if application and new_status in ["Shortlisted","Interview","Selected","Rejected"]:
         application.status = new_status
         db.session.commit()
 
@@ -400,6 +400,8 @@ def create_job():
         company = Company.query.filter_by(
             user_id=session.get("user_id")
         ).first()
+        if company.approval_status != "Approved":
+            return "Company not approved by admin yet."
 
         new_job = JobPosition(
             title=title,
@@ -503,10 +505,12 @@ def my_applications():
 def apply_job(id):
     if session.get("role") != "student":
         return "Access Denied"
-
     user_id = session.get("user_id")
     student = Student.query.filter_by(user_id=user_id).first()
-
+    # Check job exists and is approved
+    job = JobPosition.query.filter_by(id=id, status="Approved").first()
+    if not job:
+        return "Job not available."
     # Prevent duplicate application
     existing_application = Application.query.filter_by(
         student_id=student.id,
@@ -518,13 +522,14 @@ def apply_job(id):
 
     new_application = Application(
         student_id=student.id,
-        job_id=id
+        job_id=id,
+        status="Applied"
     )
 
     db.session.add(new_application)
     db.session.commit()
 
-    return redirect("/student/jobs")
+    return redirect("/student/applications")
 
 
 @app.route("/admin/applications")

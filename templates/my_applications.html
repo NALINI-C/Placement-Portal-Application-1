@@ -1,19 +1,22 @@
-<h2>My Applications</h2>
+<h2>My Application History</h2>
 
 <table border="1">
 <tr>
-    <th>Job</th>
     <th>Company</th>
+    <th>Job Title</th>
     <th>Status</th>
     <th>Applied On</th>
 </tr>
 
 {% for app in applications %}
 <tr>
-    <td>{{ app.job.title }}</td>
     <td>{{ app.job.company.company_name }}</td>
+    <td>{{ app.job.title }}</td>
     <td>{{ app.status }}</td>
-    <td>{{ app.application_date }}</td>
+    <td>{{ app.application_date.strftime("%d-%m-%Y") }}</td>
 </tr>
 {% endfor %}
 </table>
+
+<br>
+<a href="/student/dashboard">Back</a>
